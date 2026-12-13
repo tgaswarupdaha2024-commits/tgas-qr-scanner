@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Glorious Academy - QR Scanner Test</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+  body{font-family:Arial,sans-serif;margin:0;background:#f7f5ef;color:#222}
+  main{max-width:520px;margin:24px auto;padding:20px}
+  .card{background:#fff;border:1px solid #d8c58c;border-radius:16px;padding:20px;box-shadow:0 3px 12px #00000010}
+  h2{margin-top:0;color:#735500}
+  button{padding:13px 18px;border:0;border-radius:10px;background:#8b6a00;color:#fff;font-size:16px;margin:6px 6px 6px 0}
+  button:disabled{opacity:.5}
+  #reader{width:100%;margin-top:14px}
+  #result{padding:12px;background:#f4f0e4;border-radius:8px;overflow-wrap:anywhere}
+  small{color:#555;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+ <section class="card">
+  <h2>The Glorious Academy</h2>
+  <p><b>QR Scanner — Camera Test</b></p>
+  <p><small>This is a camera/QR test only. It does not record attendance or send scanned information anywhere. Please test only with a dummy QR code.</small></p>
+  <button id="start">Start Scanner</button>
+  <button id="stop" disabled>Stop Scanner</button>
+  <div id="reader"></div>
+  <h3>Scan result</h3>
+  <p id="result">Waiting for a test QR code…</p>
+  <small>If the camera prompt appears, choose Allow. Use the rear camera when asked.</small>
+ </section>
+</main>
+<script>
+let scanner = null;
+const resultBox = document.getElementById('result');
+document.getElementById('start').addEventListener('click', async () => {
+  try {
+    if (!window.isSecureContext) {
+      resultBox.textContent = 'This page is not in a secure HTTPS context. Open the HTTPS link.';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      resultBox.textContent = 'Camera API is unavailable in this browser context.';
+      return;
+    }
+    scanner = new Html5Qrcode('reader');
+    document.getElementById('start').disabled = true;
+    resultBox.textContent = 'Requesting camera permission…';
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      async (decodedText) => {
+        resultBox.textContent = 'Scanned test value: ' + decodedText + ' — no attendance was recorded.';
+        try { await scanner.stop(); } catch(e) {}
+        document.getElementById('start').disabled = false;
+        document.getElementById('stop').disabled = true;
+      },
+      () => {}
+    );
+    document.getElementById('stop').disabled = false;
+    resultBox.textContent = 'Camera is on. Point it at a dummy QR code.';
+  } catch (err) {
+    resultBox.textContent = 'Camera could not start: ' + (err && err.name ? err.name + ': ' : '') + String(err);
+    document.getElementById('start').disabled = false;
+    document.getElementById('stop').disabled = true;
+  }
+});
+document.getElementById('stop').addEventListener('click', async () => {
+  if (scanner) {
+    try { if (scanner.isScanning) await scanner.stop(); } catch(e) {}
+    try { scanner.clear(); } catch(e) {}
+    scanner = null;
+  }
+  document.getElementById('start').disabled = false;
+  document.getElementById('stop').disabled = true;
+  resultBox.textContent = 'Scanner stopped.';
+});
+</script>
+</body>
+</html>
